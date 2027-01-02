@@ -1,0 +1,31 @@
+name: Sync fork with upstream
+
+on:
+  schedule:
+    - cron: '27 3 * * *'   # UTC 03:MM = 北京时间 11:27
+  workflow_dispatch:
+
+permissions:
+  contents: read
+
+concurrency:
+  group: sync-upstream
+  cancel-in-progress: false
+
+jobs:
+  sync:
+    runs-on: ubuntu-latest
+    steps:
+      - name: Require SYNC_PAT secret
+        env:
+          SYNC_PAT: ${{ secrets.SYNC_PAT }}
+        run: |
+          if [ -z "$SYNC_PAT" ]; then
+            echo "::error::缺少仓库 Secret SYNC_PAT。请创建 fine-grained PAT（Contents + Workflows 读写）并在 Settings -> Secrets and variables -> Actions 添加为 SYNC_PAT。"
+            exit 1
+          fi
+
+      - name: Sync fork with upstream
+        env:
+          GH_TOKEN: ${{ secrets.SYNC_PAT }}
+        run: gh repo sync "${{ github.repository }}" --branch main --source liandu2024/Open-Box
